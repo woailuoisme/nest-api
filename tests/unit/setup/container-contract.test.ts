@@ -19,7 +19,7 @@ describe('容器启动契约（无 shell 分发）', () => {
   it('Dockerfile 以 dist/cli.js 为唯一 ENTRYPOINT，默认 CMD 为 serve', () => {
     const dockerfile = readRepoFile('Dockerfile');
 
-    expect(dockerfile).toContain('ENTRYPOINT ["/sbin/tini", "--", "bun", "run", "dist/cli.js"]');
+    expect(dockerfile).toContain('ENTRYPOINT ["bun", "run", "dist/cli.js"]');
     expect(dockerfile).toContain('CMD ["serve"]');
     expect(dockerfile).not.toMatch(/entrypoint\.sh/i);
   });

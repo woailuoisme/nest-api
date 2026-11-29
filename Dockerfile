@@ -3,7 +3,7 @@ ARG BUN_VERSION=1.4-alpine
 FROM oven/bun:${BUN_VERSION} AS build
 WORKDIR /app
 
-COPY package.json bun.lock* bunfig.toml* ./
+COPY package.json bun.lock ./
 RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
   bun install --frozen-lockfile --ignore-scripts
 
@@ -13,7 +13,7 @@ RUN bun run build
 FROM oven/bun:${BUN_VERSION} AS prod-deps
 WORKDIR /app
 
-COPY package.json bun.lock* bunfig.toml* ./
+COPY package.json bun.lock ./
 # 安装与瘦身必须同一条 RUN（分层后再删只产生 whiteout）；--omit=peer 剔除 Bun 连带装入的 optional peer
 RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
   bun install --production --omit=peer --frozen-lockfile --ignore-scripts \
@@ -22,9 +22,6 @@ RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
     -o -name "*.md" -o -name "*.markdown" -o -name "CHANGELOG*" -o -name ".npmignore" \
   \) -delete \
   && rm -rf node_modules/swagger-ui-dist
-
-RUN mkdir -p storage/cache storage/tmp storage/uploads \
-  && chown -R bun:bun storage
 
 FROM oven/bun:${BUN_VERSION} AS production
 WORKDIR /app
@@ -36,7 +33,7 @@ ENV NODE_ENV=production \
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./package.json
-COPY --from=prod-deps --chown=bun:bun /app/storage ./storage
+RUN install -d -o bun -g bun storage/cache storage/tmp storage/uploads
 
 USER bun
 

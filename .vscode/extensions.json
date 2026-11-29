@@ -1,7 +1,6 @@
 {
   "recommendations": [
     "oxc.oxc-vscode",
-    "vitest.explorer",
     "redhat.vscode-yaml",
     "ms-azuretools.vscode-docker",
     "rvben.rumdl",
