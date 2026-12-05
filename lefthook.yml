@@ -18,5 +18,7 @@ pre-commit:
     - name: gitleaks
       run: gitleaks protect --staged --verbose
 
-    - run: bun x tsc --noEmit
-    # - run: bun x vitest run
+pre-push:
+  jobs:
+    - name: build
+      run: bun x tsc --noEmit
