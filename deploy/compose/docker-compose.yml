@@ -2,7 +2,7 @@ x-app: &app
   image: docker.cnb.cool/ailuoga/nest-api:${IMAGE_TAG:-latest}
   restart: unless-stopped
   env_file:
-    - .env.production
+    - ../../.env.production
   networks:
     - backend
   logging:
