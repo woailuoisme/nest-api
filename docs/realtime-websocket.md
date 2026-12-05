@@ -133,11 +133,11 @@ graph TD
     PS --> CT
 ```
 
-- [`RealtimeService`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/realtime.service.ts)：提供 `sendToUser`、`broadcast`、`batchBroadcast` 等直发 API，供业务 Service 注入调用。
-- [`RealtimeEventsService`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/realtime-events.service.ts)：监听系统领域事件（如 `notification.sent`、`notification.broadcast`、`IOT_EVENTS.*`），自动执行规范频道分发；同时处理 Centrifugo Proxy Subscribe 回调。
-- [`PresenceService`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/channels/presence.service.ts)：通过 Centrifugo HTTP API 直接查询集群真实活跃在线成员，支持本地内存透明降级，零 Redis 巡检负担。
-- [`ChannelManager`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/channels/channel-manager.service.ts)：频道权限模式匹配引擎，支持命名参数提取与默认安全拦截。
-- [`@ChannelAuth`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/channels/decorators/channel-auth.decorator.ts)：声明式频道鉴权装饰器，启动时自动自省发现并注册入 `ChannelManager`。
+- [`RealtimeService`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/realtime.service.ts)：提供 `sendToUser`、`broadcast`、`batchBroadcast` 等直发 API，供业务 Service 注入调用。
+- [`RealtimeEventsService`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/realtime-events.service.ts)：监听系统领域事件（如 `notification.sent`、`notification.broadcast`、`IOT_EVENTS.*`），自动执行规范频道分发；同时处理 Centrifugo Proxy Subscribe 回调。
+- [`PresenceService`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/channels/presence.service.ts)：通过 Centrifugo HTTP API 直接查询集群真实活跃在线成员，支持本地内存透明降级，零 Redis 巡检负担。
+- [`ChannelManager`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/channels/channel-manager.service.ts)：频道权限模式匹配引擎，支持命名参数提取与默认安全拦截。
+- [`@ChannelAuth`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/channels/decorators/channel-auth.decorator.ts)：声明式频道鉴权装饰器，启动时自动自省发现并注册入 `ChannelManager`。
 
 ---
 
@@ -207,7 +207,7 @@ await this.realtimeService.batchBroadcast([
 
 ### 3.3 模式二：领域事件驱动解耦模式 (`EventEmitter2`)
 
-对于追求高内聚、低耦合的企业级架构，业务 Service **完全无需显式依赖 `RealtimeService`**，只需抛出标准领域事件，由 [`RealtimeEventsService`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/realtime-events.service.ts) 自动监听并推流。
+对于追求高内聚、低耦合的企业级架构，业务 Service **完全无需显式依赖 `RealtimeService`**，只需抛出标准领域事件，由 [`RealtimeEventsService`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/realtime-events.service.ts) 自动监听并推流。
 
 ```mermaid
 sequenceDiagram
@@ -284,7 +284,7 @@ export class CollaborationService {
 
 ### 3.5 原生集群在场感知 (`PresenceService`)
 
-在线状态由 Centrifugo 独立网关的原生 Presence 引擎维护。NestJS 服务端无需引入复杂的 Redis 键值轮询或守护定时任务，直接调用 [`PresenceService`](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/realtime/channels/presence.service.ts) 即可高效获取集群实时在线成员。
+在线状态由 Centrifugo 独立网关的原生 Presence 引擎维护。NestJS 服务端无需引入复杂的 Redis 键值轮询或守护定时任务，直接调用 [`PresenceService`](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/realtime/channels/presence.service.ts) 即可高效获取集群实时在线成员。
 
 ```typescript
 import { Injectable } from '@nestjs/common';

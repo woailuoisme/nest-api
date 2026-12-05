@@ -9,7 +9,7 @@
 - 运行时: Bun ≥ 1.2 + Node ^24.15 或 ≥26（Nest CLI v12 生成器下限），纯 ESM（`"type": "module"`）
 - 框架: NestJS 12 + Fastify 5（非 Express）· ORM: Drizzle 1.0 RC（官方 `@nestjs/drizzle` + node-postgres）· 校验: Zod 4 · Redis + BullMQ · TypeScript 6
 - 构建: SWC（`resolveFully`），类型检查 `tsc --noEmit` · 测试: Vitest 5 · Lint: oxlint · 格式: oxfmt · 任务: Just
-- 工具库: es-toolkit（唯一首选，严禁 Lodash）· 日志: 原生 Pino（stdout 单通道）· 可观测: OpenTelemetry（traces/metrics → otel-collector → OpenObserve）
+- 工具库: es-toolkit（唯一首选，严禁 Lodash）· 日期: date-fns + @date-fns/tz（es-toolkit 无日期模块）· 日志: 原生 Pino（stdout 单通道）· 可观测: OpenTelemetry（traces/metrics → otel-collector → OpenObserve）
 
 ## 常用命令
 
@@ -246,6 +246,13 @@ tests/
 - **工具库标准 (es-toolkit 优先规范)**:
   - **唯一首选**: 项目全面拥抱 `es-toolkit` (2~3x 极速、纯 ESM、类型安全)。严禁引入 Lodash / Underscore / Ramda 等老旧或体积庞大的工具库。
 
+  - **日期时间优先级（硬规则）**: `es-toolkit` 当前无日期模块（`exports` 中无 `./date`），日期处理按下述顺序，且**优先于任何其他第三方库或手写实现**：
+    1. 首选 `date-fns`（按函数导入：`addDays` / `differenceInDays` / `format` / `isValid` 等），禁止手写日期加减与格式化；
+    2. 需要 IANA 时区语义（指定时区解析/格式化、跨时区换算、DST 边界）时叠加 `@date-fns/tz` 的 `TZDate` / `tz()`，不得用 `Date` 手动加减时差；
+    3. 业务时区唯一来源为 `APP_TIMEZONE`（`src/config/timezone.ts` 已统一设置进程 `TZ`），禁止散落硬编码 `'Asia/Shanghai'`；
+    4. 严禁新增 moment / dayjs / luxon（`luxon` 仅作为 OTel 传递依赖存在，不得直接引用）；
+    5. 两库已内置（`dependencies`，date-fns 4.x / @date-fns/tz 1.x），直接按函数导入，禁止再引入其他日期库。
+
   - **按需引入与场景速查表**:
 
     | 场景领域                | 推荐 API                                                                      | 典型应用范式                                                                                                                                             |
@@ -255,6 +262,7 @@ tests/
     | **异步流控与延时**      | `delay`, `retry`, `withTimeout`, `debounce`, `throttle`                       | `await delay(200)` 恒定时间侧信道防御与定时等待；`await retry(fn, { retries: 3 })` 外部网络与 S3 I/O 容灾重试；`withTimeout` 防挂死。                    |
     | **字符串与命名**        | `camelCase`, `pascalCase`, `snakeCase`, `kebabCase`, `deburr`                 | 统一从 `es-toolkit/string` 导入；`deburr(text)` 分解重音字符；`kebabCase(name)` 命名策略。                                                               |
     | **类型守卫与安全计算**  | `isNil`, `isEmptyObject`, `isPlainObject`, `clamp`                            | `isNil(val)` 替代 `val === null \|\| val === undefined`；`clamp(size, 1, 100)` 约束分页与数值边界。                                                      |
+    | **日期与时区**          | `date-fns`: `addDays`, `differenceInDays`, `format`, `isValid`；`@date-fns/tz`: `TZDate` | 过期时间用 `addDays(now, 7)`；按业务时区取边界用 `TZDate`（时区取自 `APP_TIMEZONE`）；存储与传输统一 ISO 8601 UTC 字符串。 |
 
 ### 高性能与高可用基础设施
 

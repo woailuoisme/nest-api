@@ -1,6 +1,7 @@
 import type { KeyObject } from 'node:crypto';
 
 import type { Logger } from '@nestjs/common';
+import { isAfter, parseISO } from 'date-fns';
 import { retry } from 'es-toolkit';
 
 import { buildQueryString } from '@/common/utils/query-string.util';
@@ -377,7 +378,7 @@ export class RealWepayDriver implements IWepayDriver {
     }
 
     const expireTime = this.platformStore?.earliestExpireTime();
-    const expired = expireTime ? new Date(expireTime).getTime() <= Date.now() : false;
+    const expired = expireTime ? !isAfter(parseISO(expireTime), Date.now()) : false;
     return {
       status: expired ? 'degraded' : 'up',
       driver: this.name,

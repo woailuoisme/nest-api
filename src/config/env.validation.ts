@@ -49,29 +49,10 @@ function hasMiniprogramCredentials(data: { MINIPROGRAM_APPID?: string; MINIPROGR
 /**
  * 短信通道缺失的必填项（空数组表示可启动）。
  *
- * - `aliyun`：显式选择即视为已启用该通道，四项凭证必须同时就位；
- * - `smsbao`：默认通道，完全未配置视为「短信验证码未启用」照常启动；
- *   但只配置一半属误配置，必须在启动期失败。
+ * `smsbao` 为默认通道：完全未配置视为「短信验证码未启用」照常启动；
+ * 但只配置一半属误配置，必须在启动期失败。
  */
-function missingSmsCredentials(data: {
-  SMS_PROVIDER: 'smsbao' | 'aliyun';
-  SMSBAO_USER?: string;
-  SMSBAO_PASSWORD?: string;
-  ALIYUN_SMS_ACCESS_KEY_ID?: string;
-  ALIYUN_SMS_ACCESS_KEY_SECRET?: string;
-  ALIYUN_SMS_SIGN_NAME?: string;
-  ALIYUN_SMS_TEMPLATE_CODE?: string;
-}): string[] {
-  if (data.SMS_PROVIDER === 'aliyun') {
-    const required = [
-      'ALIYUN_SMS_ACCESS_KEY_ID',
-      'ALIYUN_SMS_ACCESS_KEY_SECRET',
-      'ALIYUN_SMS_SIGN_NAME',
-      'ALIYUN_SMS_TEMPLATE_CODE',
-    ] as const;
-    return required.filter((key) => !data[key]);
-  }
-
+function missingSmsCredentials(data: { SMSBAO_USER?: string; SMSBAO_PASSWORD?: string }): string[] {
   const partiallyConfigured = Boolean(data.SMSBAO_USER) || Boolean(data.SMSBAO_PASSWORD);
   if (!partiallyConfigured) return [];
   return (['SMSBAO_USER', 'SMSBAO_PASSWORD'] as const).filter((key) => !data[key]);
@@ -154,16 +135,12 @@ export const envSchema = z
     MAIL_FROM_NAME: z.string().optional(),
 
     // ── 短信通道（手机验证码）──────────────────────────────────────
-    /** 短信服务商：smsbao（默认）| aliyun */
-    SMS_PROVIDER: z.enum(['smsbao', 'aliyun']).default('smsbao'),
+    /** 短信服务商：当前仅 smsbao */
+    SMS_PROVIDER: z.enum(['smsbao']).default('smsbao'),
     SMSBAO_USER: z.string().optional(),
     SMSBAO_PASSWORD: z.string().optional(),
     /** SMSBao 短信正文模板，{code} 为验证码占位符 */
     SMSBAO_CONTENT: z.string().optional(),
-    ALIYUN_SMS_ACCESS_KEY_ID: z.string().optional(),
-    ALIYUN_SMS_ACCESS_KEY_SECRET: z.string().optional(),
-    ALIYUN_SMS_SIGN_NAME: z.string().optional(),
-    ALIYUN_SMS_TEMPLATE_CODE: z.string().optional(),
     /** 单次短信发送超时（毫秒），默认 5000，上限 30000；防止网关异常拖住登录链路 */
     SMS_TIMEOUT_MS: z.coerce.number().int().positive().max(30_000).default(5000),
 

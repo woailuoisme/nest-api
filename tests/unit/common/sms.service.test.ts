@@ -71,10 +71,5 @@ describe('sms.service', () => {
 
       await expect(sendSmsOtp({ phone: '13800138000', code: '123456' })).rejects.toThrow(/SMSBao 发送失败/);
     });
-
-    it('aliyun 未配置凭证应报错（不触发 SDK 加载）', async () => {
-      process.env.SMS_PROVIDER = 'aliyun';
-      await expect(sendSmsOtp({ phone: '13800138000', code: '123456' })).rejects.toThrow(/ALIYUN_SMS_ACCESS_KEY_ID/);
-    });
   });
 });

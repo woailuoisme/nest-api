@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/umputun/spot/master/schemas/playbook.json
+ssh_shell: /bin/bash
+ssh_key: ~/.ssh/id_ed25519
+inventory: deploy/spot/inventory.yml
+target: nest-api-prod
+
+task:
+  - name: 1. prepare remote workspace
+    env: &compose_env
+      COMPOSE_DIR: /opt/nest-api
+    script: |
+      set -euo pipefail
+      test -f "${COMPOSE_DIR}/.env.production" || {
+        echo "Error: missing ${COMPOSE_DIR}/.env.production on remote host" >&2
+        exit 1
+      }
+      mkdir -p "${COMPOSE_DIR}/storage"
+      docker network inspect backend >/dev/null 2>&1 || docker network create backend
+
+  - name: 2. copy compose file
+    env: *compose_env
+    copy: { src: deploy/compose/docker-compose.yml, dst: "${COMPOSE_DIR}/docker-compose.yml", mkdir: true }
+
+  - name: 3. pull and start services
+    env:
+      <<: *compose_env
+      IMAGE_TAG: latest
+    script: |
+      set -euo pipefail
+      cd -- "${COMPOSE_DIR}"
+      docker compose pull
+      docker compose up -d --remove-orphans
+
+  - name: 4. wait for api readiness
+    env: *compose_env
+    wait: { cmd: 'docker compose -f "${COMPOSE_DIR}/docker-compose.yml" exec -T api sh -c "wget -qO- http://127.0.0.1:\${APP_PORT:-4400}/readyz >/dev/null"', timeout: 60s, interval: 2s }
+
+  - name: 5. prune dangling images
+    script: docker image prune -f

@@ -2,6 +2,7 @@ import { Processor } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { Job } from 'bullmq';
+import { subDays, subMilliseconds } from 'date-fns';
 import { and, inArray, lt } from 'drizzle-orm';
 
 import { TOKEN_CLEANUP_QUEUE } from '@/common/constants/queues';
@@ -104,7 +105,7 @@ export class TokenCleanupProcessor extends QueueProcessorHost {
 
         // 发送窗口按 target 清理（复合主键 target+purpose 无单一 id）：
         // DELETE 内复验 window_started_at，避免误删「刚被重新打开」的窗口
-        const windowCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        const windowCutoff = subDays(now, 1);
         const deletedOtpSendWindows = await this.purgeInBatches(
           (targets) =>
             this.db
@@ -139,7 +140,7 @@ export class TokenCleanupProcessor extends QueueProcessorHost {
         // 不清理会令 idempotency_keys 与 expires_at 索引无界膨胀。
         // DELETE 必须复验 cutoff：SELECT 与 DELETE 之间同一 key 可能被 acquire 重新抢占，
         // 只按主键删除会误删刚生效的新租约（等价于给重复派发开口子）。
-        const idempotencyCutoff = Date.now() - IDEMPOTENCY_RETENTION_GRACE_MS;
+        const idempotencyCutoff = subMilliseconds(Date.now(), IDEMPOTENCY_RETENTION_GRACE_MS).getTime();
         const deletedIdempotencyKeys = await this.purgeInBatches(
           (ids) =>
             this.db

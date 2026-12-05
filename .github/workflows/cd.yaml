@@ -89,18 +89,18 @@ jobs:
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME}"
           if [[ "${VERSION}" == "main" || "${VERSION}" == "master" ]]; then
-            CHART_VER=$(grep '^version:' ./helm/nest-api/Chart.yaml | awk '{print $2}')
+            CHART_VER=$(grep '^version:' ./deploy/helm/nest-api/Chart.yaml | awk '{print $2}')
             SEMVER="${CHART_VER}-dev.${GITHUB_SHA::7}"
           else
             SEMVER="${VERSION#v}"
           fi
           OCI_TARGET="oci://${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/charts"
 
-          helm lint ./helm/nest-api
+          helm lint ./deploy/helm/nest-api
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login "${REGISTRY}" -u "${{ github.actor }}" --password-stdin
 
           mkdir -p dist
-          helm package ./helm/nest-api --version "${SEMVER}" --app-version "${VERSION}" -d dist
+          helm package ./deploy/helm/nest-api --version "${SEMVER}" --app-version "${VERSION}" -d dist
           helm push dist/*.tgz "${OCI_TARGET}"
 
   # ── 阶段 3: 创建 GitHub Release 并附带变更日志 ────────────────────────────

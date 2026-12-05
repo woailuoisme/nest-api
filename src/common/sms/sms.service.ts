@@ -58,7 +58,6 @@ export function normalizeCnPhone(raw: string): string {
 /** 通道名 → 发送实现（新增通道只需在此登记一次） */
 const SMS_PROVIDERS: Record<string, (phone: string, code: string) => Promise<void>> = {
   smsbao: sendViaSmsbao,
-  aliyun: sendViaAliyun,
 };
 
 /**
@@ -74,7 +73,7 @@ export async function sendSmsOtp({ phone, code }: SmsOtpInput): Promise<void> {
 
   const send = SMS_PROVIDERS[provider];
   if (!send) {
-    throw new Error(`未知的短信服务商：SMS_PROVIDER=${provider}（可选 smsbao | aliyun）`);
+    throw new Error(`未知的短信服务商：SMS_PROVIDER=${provider}（当前仅支持 smsbao）`);
   }
 
   await send(target, code);
@@ -104,62 +103,5 @@ async function sendViaSmsbao(phone: string, code: string): Promise<void> {
   const body = (await response.text()).trim();
   if (!response.ok || body !== '0') {
     throw new Error(`SMSBao 发送失败：HTTP ${response.status}，返回码 ${body}（0 为成功）`);
-  }
-}
-
-/** 阿里云短信：模板变量固定为 ${code}，需先审核通过签名与模板 */
-async function sendViaAliyun(phone: string, code: string): Promise<void> {
-  const accessKeyId = process.env.ALIYUN_SMS_ACCESS_KEY_ID;
-  const accessKeySecret = process.env.ALIYUN_SMS_ACCESS_KEY_SECRET;
-  const signName = process.env.ALIYUN_SMS_SIGN_NAME;
-  const templateCode = process.env.ALIYUN_SMS_TEMPLATE_CODE;
-  if (!accessKeyId || !accessKeySecret || !signName || !templateCode) {
-    throw new Error(
-      '短信通道未配置：请设置 ALIYUN_SMS_ACCESS_KEY_ID / ALIYUN_SMS_ACCESS_KEY_SECRET / ALIYUN_SMS_SIGN_NAME / ALIYUN_SMS_TEMPLATE_CODE',
-    );
-  }
-
-  // SDK 为 CJS 产物：ESM 互操作下客户端类位于 default.default（已实测），保留兜底链防版本升级
-  const sdk = (await import('@alicloud/dysmsapi20170525')) as unknown as {
-    default: { default?: unknown } & Record<string, unknown>;
-    SendSmsRequest: new (input: Record<string, unknown>) => unknown;
-  };
-  const DysmsapiClient = (sdk.default.default ?? sdk.default) as new (config: unknown) => {
-    sendSms: (request: unknown) => Promise<{ body?: { code?: string; message?: string } }>;
-  };
-  const { Config } = await import('@alicloud/openapi-client');
-  const SendSmsRequest = sdk.SendSmsRequest;
-  // CJS 具名导出依赖 cjs-module-lexer 探测：解析失败时 sdk.SendSmsRequest 为 undefined，
-  // 直接 new 会在登录链路上抛 TypeError，故先显式暴露互操作异常
-  if (typeof SendSmsRequest !== 'function') {
-    throw new Error('阿里云短信 SDK 未正确导出 SendSmsRequest（CJS/ESM 互操作异常）');
-  }
-
-  const timeout = resolveSmsTimeout();
-  const client = new DysmsapiClient(
-    new Config({
-      accessKeyId,
-      accessKeySecret,
-      endpoint: 'dysmsapi.aliyuncs.com',
-      connectTimeout: timeout,
-      readTimeout: timeout,
-    }),
-  );
-  const request = new SendSmsRequest({
-    phoneNumbers: phone,
-    signName,
-    templateCode,
-    templateParam: JSON.stringify({ code }),
-  });
-
-  let result: { code?: string; message?: string } | undefined;
-  try {
-    result = (await client.sendSms(request)).body;
-  } catch (error) {
-    if (isTimeoutError(error)) throw new Error(`短信发送超时（${timeout}ms）`, { cause: error });
-    throw error;
-  }
-  if (result?.code !== 'OK') {
-    throw new Error(`阿里云短信发送失败：code=${result?.code ?? 'unknown'} message=${result?.message ?? ''}`);
   }
 }

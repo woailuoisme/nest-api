@@ -9,7 +9,7 @@ fullnameOverride: ""
 # ── 容器镜像配置 ───────────────────────────────────────────────────────────
 image:
   # -- 容器镜像仓库地址（支持 CNB OCI 或 GHCR）
-  repository: docker.cnb.cool/seaside/nest-api
+  repository: docker.cnb.cool/ailuoga/nest-api
   # -- 镜像拉取策略
   pullPolicy: IfNotPresent
   # -- 镜像标签（留空时默认采用 Chart.yaml 的 appVersion）

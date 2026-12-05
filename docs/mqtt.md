@@ -649,7 +649,7 @@ mosquitto_pub -h localhost -p 1883 -u cnc-01 -P '<设备密钥>' \
 
 ### 7.2 内置仿真端点
 
-系统提供了内置的模拟设备仿真接口（[IotController](file:///Users/seaside/Projects/nestjs/nest-drizzle-better-auth/src/iot/iot.controller.ts)），前端或联调人员可零硬件依赖闭环测试：
+系统提供了内置的模拟设备仿真接口（[IotController](file:///Users/seaside/Projects/backend/nestjs/nest-api/src/iot/iot.controller.ts)），前端或联调人员可零硬件依赖闭环测试：
 
 ```bash
 # 1. 模拟工业遥测上报并触发数字影子与告警

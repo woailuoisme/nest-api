@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { addDays } from 'date-fns';
 
 import { ApiKeysRepository } from './api-keys.repository';
 import { API_KEY_PREFIX, ApiKeyAuthProvider } from './providers/api-key-auth.provider';
@@ -35,7 +36,7 @@ export class ApiKeysService {
     const days = Math.min(Math.max(expiresInDays, 1), MAX_TTL_DAYS);
     const generated = this.provider.generate();
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + days * 86_400_000);
+    const expiresAt = addDays(now, days);
 
     await this.apiKeysRepository.create({
       id: generated.id,

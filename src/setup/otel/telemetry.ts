@@ -77,7 +77,7 @@ if (endpoint) {
     // 复数形态（IMetricReader[]）：单数 metricReader 已在 sdk-node 0.300 移除
     metricReaders: [new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter() })],
     instrumentations: [
-      // 出站 Node http/https 客户端（阿里云短信 / Meilisearch SDK 等）
+      // 出站 Node http/https 客户端（如 Meilisearch SDK 等）
       new HttpInstrumentation(),
       // 出站 fetch（undici 全局 fetch；redacting-exporter 脱敏的就是它产出的 span）
       new UndiciInstrumentation(),

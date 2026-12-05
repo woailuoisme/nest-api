@@ -154,7 +154,12 @@ export async function registerFastifyPlugins(app: NestFastifyApplication): Promi
     try {
       applyQueryTokenAsBearer(request.headers, request.query as { token?: unknown } | undefined);
 
-      const sessionToken = sessionService.tokenFrom({ headers: request.headers, method: request.method });
+      // shortcut: tokenFrom 自 1.0.0 起属 @internal，运行时存在但未导出类型；若移除改用 SessionCookieProvider
+      const sessionToken = (
+        sessionService as unknown as {
+          tokenFrom(req: { headers: typeof request.headers; method: string }): string | undefined;
+        }
+      ).tokenFrom({ headers: request.headers, method: request.method });
       let userId = sessionToken ? (await sessionService.validate(sessionToken))?.userId : undefined;
 
       if (!userId) {

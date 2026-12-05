@@ -9,6 +9,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
+import { addMilliseconds, differenceInMilliseconds, isAfter, subMilliseconds } from 'date-fns';
 import { and, eq, gt, lt, lte, or, sql } from 'drizzle-orm';
 
 import { normalizeEmail } from '@/common/auth/email.util';
@@ -41,9 +42,9 @@ export function classifySendRejection(
   now: Date,
 ): OtpSendRejection | null {
   if (!state) return null;
-  if (now.getTime() - state.lastSentAt.getTime() < RESEND_COOLDOWN_MS) return 'cooldown';
+  if (differenceInMilliseconds(now, state.lastSentAt) < RESEND_COOLDOWN_MS) return 'cooldown';
 
-  const inSameWindow = now.getTime() - state.windowStartedAt.getTime() < SEND_WINDOW_MS;
+  const inSameWindow = differenceInMilliseconds(now, state.windowStartedAt) < SEND_WINDOW_MS;
   if (inSameWindow && state.sendCount >= MAX_SENDS_PER_WINDOW) return 'hourly-limit';
 
   return null;
@@ -143,7 +144,7 @@ export class OtpService {
     await this.acquireSendSlot(input.target, input.purpose, now);
 
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
-    const expiresAt = new Date(now.getTime() + OTP_CODE_TTL_MS);
+    const expiresAt = addMilliseconds(now, OTP_CODE_TTL_MS);
     const values = {
       id: randomUUID(),
       channel: input.channel,
@@ -182,8 +183,8 @@ export class OtpService {
    * 因此并发重试不会互相消耗配额；窗口过期时在同一条语句内重置为 1。
    */
   private async acquireSendSlot(target: string, purpose: OtpPurpose, now: Date): Promise<void> {
-    const windowStart = new Date(now.getTime() - SEND_WINDOW_MS);
-    const cooldownStart = new Date(now.getTime() - RESEND_COOLDOWN_MS);
+    const windowStart = subMilliseconds(now, SEND_WINDOW_MS);
+    const cooldownStart = subMilliseconds(now, RESEND_COOLDOWN_MS);
 
     const [slot] = await this.db
       .insert(otpSendWindows)
@@ -242,7 +243,7 @@ export class OtpService {
 
     if (!record) return false;
 
-    if (record.expiresAt.getTime() <= Date.now() || record.attempts >= MAX_ATTEMPTS) {
+    if (!isAfter(record.expiresAt, Date.now()) || record.attempts >= MAX_ATTEMPTS) {
       await this.db.delete(otpCodes).where(eq(otpCodes.id, record.id));
       return false;
     }
