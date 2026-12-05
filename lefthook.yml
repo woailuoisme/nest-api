@@ -20,5 +20,5 @@ pre-commit:
 
 pre-push:
   jobs:
-    - name: build
-      run: bun x tsc --noEmit
+    - name: test
+      run: bun run test

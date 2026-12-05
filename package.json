@@ -9,7 +9,6 @@
     "start:worker": "node dist/cli.js worker",
     "cli": "node dist/cli.js",
     "test": "vitest run --config vitest.config.mts",
-    "test:watch": "vitest --config vitest.config.mts",
     "test:cov": "vitest run --coverage --config vitest.config.mts",
     "test:debug": "vitest --inspect-brk --no-file-parallelism --config vitest.config.mts",
     "test:e2e": "vitest run --config vitest.e2e.config.mts"
